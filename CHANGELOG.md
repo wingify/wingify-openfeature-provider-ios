@@ -5,16 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-04-07
+## [Unreleased]
 
-### Added
+## [1.0.0] - 2026-09-30
 
-- Initial `VWOOpenFeatureProvider` Swift package setup.
-- `VWOFMEProvider` implementation for OpenFeature `FeatureProvider`.
-- Mapping from OpenFeature evaluation context to VWO user context.
-- Boolean, string, integer, double, and object flag evaluation support.
-- OpenFeature tracking integration to VWO `trackEvent`.
-- Initial unit test for provider construction.
-- Support for pre-initialized VWO instance via `VWOFMEProvider(vwo:)`.
-- Typed variable lookup fallback via context attribute `key` when `featureKey.variableKey` is not used.
-- Additional context mappings: `id`, `shouldUseDeviceIdAsUserId`, `customVariables`, and `postSegmentationVariables`.
+First release of the OpenFeature provider for the Wingify FME iOS SDK. Evaluate boolean, string, integer, double, and object flags through OpenFeature. The provider maps the evaluation context to a Wingify user and reads each flag with `WingifyFme.getFlag`.
+
+```swift
+import OpenFeature
+import WingifyOpenFeatureProvider
+
+let config = WingifyFMEProviderConfig(
+    sdkKey: "YOUR_WINGIFY_SDK_KEY",
+    accountId: 123456
+)
+let provider = WingifyFMEProvider(config: config)
+
+Task {
+    await OpenFeatureAPI.shared.setProviderAndWait(provider: provider)
+
+    let context = MutableContext(targetingKey: "user_123")
+    await OpenFeatureAPI.shared.setEvaluationContextAndWait(evaluationContext: context)
+
+    let client = OpenFeatureAPI.shared.getClient()
+    let enabled = client.getBooleanValue(key: "my_feature_key", defaultValue: false)
+    let cta = client.getStringValue(key: "my_feature_key.cta_text", defaultValue: "Buy")
+    print("enabled=\(enabled) cta=\(cta)")
+}
+```
