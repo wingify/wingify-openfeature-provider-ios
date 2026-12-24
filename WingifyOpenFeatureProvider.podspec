@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'WingifyOpenFeatureProvider'
-  s.version          = '1.0.0'
+  s.version          = '1.1.0'
   s.summary          = 'OpenFeature provider for Wingify FME iOS SDK'
   s.description      = <<-DESC
 WingifyOpenFeatureProvider bridges OpenFeature Swift SDK with the Wingify FME iOS SDK,

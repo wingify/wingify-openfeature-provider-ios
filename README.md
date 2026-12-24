@@ -19,7 +19,7 @@ This package lets you use Wingify flags through the OpenFeature Swift API.
 Add dependency in your app `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/wingify/vwo-openfeature-provider-ios.git", from: "1.0.0")
+.package(url: "https://github.com/wingify/vwo-openfeature-provider-ios.git", from: "1.1.0")
 ```
 
 Then add product dependency to your target:
@@ -31,7 +31,7 @@ Then add product dependency to your target:
 ### CocoaPods
 
 ```ruby
-pod 'WingifyOpenFeatureProvider', '~> 1.0.0'
+pod 'WingifyOpenFeatureProvider', '~> 1.1.0'
 ```
 
 ## Quick setup
@@ -109,6 +109,50 @@ import Wingify_FME
 let alreadyInitializedWingify: WingifyFme = ...
 let provider = WingifyFMEProvider(wingify: alreadyInitializedWingify)
 await OpenFeatureAPI.shared.setProviderAndWait(provider: provider)
+```
+
+## Tracking events
+
+OpenFeature Swift 0.3 has no `client.track`. Call `trackEvent` on the provider. It maps to Wingify FME `trackEvent`.
+
+When `context` is omitted, the current OpenFeature evaluation context is used.
+
+```swift
+try provider.trackEvent(
+    eventName: "purchase_completed",
+    eventProperties: ["cartvalue": 10]
+)
+```
+
+You can also pass an evaluation context:
+
+```swift
+let context = MutableContext(targetingKey: "user_123")
+try provider.trackEvent(
+    eventName: "purchase_completed",
+    context: context,
+    eventProperties: ["cartvalue": 10]
+)
+```
+
+## Setting attributes
+
+Call `setAttribute` on the provider. It maps to Wingify FME `setAttribute`.
+
+When `context` is omitted, the current OpenFeature evaluation context is used.
+
+```swift
+try provider.setAttribute(attributes: ["plan": "premium"])
+```
+
+You can also pass an evaluation context:
+
+```swift
+let context = MutableContext(targetingKey: "user_123")
+try provider.setAttribute(
+    attributes: ["plan": "premium"],
+    context: context
+)
 ```
 
 ## Open in Xcode

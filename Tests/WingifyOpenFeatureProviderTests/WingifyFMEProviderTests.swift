@@ -168,4 +168,63 @@ final class WingifyFMEProviderTests: XCTestCase {
             "IN"
         )
     }
+
+    /// Verifies that tracking an event before SDK initialization throws `providerNotReadyError`.
+    func testTrackEventThrowsWhenProviderNotReady() {
+        let context = MutableContext(targetingKey: "user_123")
+
+        XCTAssertThrowsError(
+            try makeProvider().trackEvent(
+                eventName: "purchase_completed",
+                context: context,
+                eventProperties: ["cartvalue": 10]
+            )
+        ) { error in
+            XCTAssertEqual(error as? OpenFeatureError, .providerNotReadyError)
+        }
+    }
+
+    /// Verifies that setting an attribute before SDK initialization throws `providerNotReadyError`.
+    func testSetAttributeThrowsWhenProviderNotReady() {
+        let context = MutableContext(targetingKey: "user_123")
+
+        XCTAssertThrowsError(
+            try makeProvider().setAttribute(
+                attributes: ["plan": "premium"],
+                context: context
+            )
+        ) { error in
+            XCTAssertEqual(error as? OpenFeatureError, .providerNotReadyError)
+        }
+    }
+
+    /// Verifies that OpenFeature values in event properties and attributes convert to SDK values.
+    func testSdkPropertiesConvertOpenFeatureValues() {
+        let properties = makeProvider().sdkProperties(from: [
+            "cartvalue": Value.integer(10),
+            "plan": "premium",
+            "enabled": Value.boolean(true),
+            "skipped": Value.null
+        ])
+
+        XCTAssertEqual(properties["cartvalue"] as? Int64, 10)
+        XCTAssertEqual(properties["plan"] as? String, "premium")
+        XCTAssertEqual(properties["enabled"] as? Bool, true)
+        XCTAssertNil(properties["skipped"])
+    }
+
+    /// Verifies that a `nil` properties dictionary becomes an empty SDK dictionary.
+    func testNilSdkPropertiesBecomeEmptyDictionary() {
+        XCTAssertTrue(makeProvider().sdkProperties(from: nil).isEmpty)
+    }
+
+    /// Verifies that a caller-supplied evaluation context is used instead of the global OpenFeature context.
+    func testResolvedEvaluationContextPrefersCallerContext() {
+        let callerContext = MutableContext(targetingKey: "caller_user")
+
+        XCTAssertEqual(
+            makeProvider().resolvedEvaluationContext(callerContext)?.getTargetingKey(),
+            "caller_user"
+        )
+    }
 }

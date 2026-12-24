@@ -155,6 +155,9 @@ public struct WingifyFMEProviderConfig {
 /// Flag evaluation blocks the calling thread until Wingify FME returns, or until
 /// ``WingifyFMEProviderOptions/flagResolutionTimeout`` elapses. Call the OpenFeature
 /// getters from a background thread.
+///
+/// OpenFeature Swift 0.3 has no tracking API. Call ``trackEvent(eventName:context:eventProperties:)``
+/// to send a Wingify conversion event, and ``setAttribute(attributes:context:)`` to store user attributes.
 public final class WingifyFMEProvider: FeatureProvider {
     /// Hooks invoked around flag evaluation. This provider registers none.
     public let hooks: [any Hook] = []
@@ -473,6 +476,54 @@ public final class WingifyFMEProvider: FeatureProvider {
         }
     }
 
+    // MARK: - Wingify FME APIs
+
+    /// Tracks a conversion event with Wingify FME.
+    ///
+    /// OpenFeature Swift 0.3 has no `client.track`. This method maps to `WingifyFme.trackEvent`.
+    /// When `context` is `nil`, the current OpenFeature evaluation context is used.
+    /// OpenFeature ``Value`` entries in `eventProperties` are converted before they are sent.
+    ///
+    /// - Parameters:
+    ///   - eventName: The event name configured in Wingify FME.
+    ///   - context: The evaluation context that supplies the user id and attributes. Pass `nil` to use the current OpenFeature evaluation context.
+    ///   - eventProperties: Optional properties sent with the event. The default is `nil`.
+    /// - Throws: ``OpenFeatureError/providerNotReadyError`` when the SDK is not initialized.
+    ///   Throws ``OpenFeatureError/targetingKeyMissingError`` when no user id is available and device-id fallback is disabled.
+    public func trackEvent(
+        eventName: String,
+        context: EvaluationContext? = nil,
+        eventProperties: [String: Any]? = nil
+    ) throws {
+        let wingify = try getWingifyInstanceOrThrow()
+        let userContext = try makeWingifyUserContext(from: resolvedEvaluationContext(context))
+        wingify.trackEvent(
+            eventName: eventName,
+            context: userContext,
+            eventProperties: sdkProperties(from: eventProperties)
+        )
+    }
+
+    /// Stores user attributes in Wingify FME.
+    ///
+    /// This method maps to `WingifyFme.setAttribute`.
+    /// When `context` is `nil`, the current OpenFeature evaluation context is used.
+    /// OpenFeature ``Value`` entries in `attributes` are converted before they are sent.
+    ///
+    /// - Parameters:
+    ///   - attributes: The attribute names and values to store for the user.
+    ///   - context: The evaluation context that supplies the user id and attributes. Pass `nil` to use the current OpenFeature evaluation context.
+    /// - Throws: ``OpenFeatureError/providerNotReadyError`` when the SDK is not initialized.
+    ///   Throws ``OpenFeatureError/targetingKeyMissingError`` when no user id is available and device-id fallback is disabled.
+    public func setAttribute(
+        attributes: [String: Any],
+        context: EvaluationContext? = nil
+    ) throws {
+        let wingify = try getWingifyInstanceOrThrow()
+        let userContext = try makeWingifyUserContext(from: resolvedEvaluationContext(context))
+        wingify.setAttribute(attributes: sdkProperties(from: attributes), context: userContext)
+    }
+
 }
 
 // MARK: - Internal helpers
@@ -653,6 +704,33 @@ extension WingifyFMEProvider {
         return structure.reduce(into: [:]) { partial, kv in
             if let any = openFeatureValueToAny(kv.value) {
                 partial[kv.key] = any
+            }
+        }
+    }
+
+    /// Returns the evaluation context supplied by the caller, or the current OpenFeature context.
+    ///
+    /// - Parameter context: The context passed to a Wingify FME call. Pass `nil` to use the global OpenFeature context.
+    /// - Returns: The context used to build the Wingify user.
+    func resolvedEvaluationContext(_ context: EvaluationContext?) -> EvaluationContext? {
+        context ?? OpenFeatureAPI.shared.getEvaluationContext()
+    }
+
+    /// Converts event properties or user attributes into values the Wingify SDK can store.
+    ///
+    /// OpenFeature ``Value`` entries are converted. Other values are passed through. Null OpenFeature values are omitted.
+    ///
+    /// - Parameter properties: The dictionary to convert. Pass `nil` to send an empty dictionary.
+    /// - Returns: The dictionary passed to Wingify FME.
+    func sdkProperties(from properties: [String: Any]?) -> [String: Any] {
+        guard let properties else { return [:] }
+        return properties.reduce(into: [:]) { partial, kv in
+            if let value = kv.value as? Value {
+                if let any = openFeatureValueToAny(value) {
+                    partial[kv.key] = any
+                }
+            } else {
+                partial[kv.key] = kv.value
             }
         }
     }

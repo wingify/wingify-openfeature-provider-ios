@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- Public `trackEvent` and `setAttribute` methods on `WingifyFMEProvider`. They map to Wingify FME and use the current OpenFeature evaluation context when no context is passed.
+
 ## [1.0.0] - 2026-09-30
 
 First release of the OpenFeature provider for the Wingify FME iOS SDK. Evaluate boolean, string, integer, double, and object flags through OpenFeature. The provider maps the evaluation context to a Wingify user and reads each flag with `WingifyFme.getFlag`.
